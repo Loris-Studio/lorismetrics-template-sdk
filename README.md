@@ -50,3 +50,13 @@ pnpm build && pnpm typecheck && pnpm test
 Releases: a tag `v<version>` publishes the three packages to npm (`.github/workflows/release.yml`).
 
 MIT licensed.
+
+## Releasing
+
+1. Set the same `version` in the three `packages/*/package.json` (dependencies between them are
+   `workspace:^`, written as `^<version>` when packed).
+2. Commit, tag `v<version>` and push the tag. `release.yml` builds, tests, checks the tag against the
+   versions, and publishes the three packages to npm through npm's trusted publishing (no token).
+
+The first release (0.1.0) was published by hand, because npm adds a trusted publisher only to a package
+that exists.

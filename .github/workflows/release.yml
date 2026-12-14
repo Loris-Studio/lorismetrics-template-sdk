@@ -4,7 +4,7 @@ on:
     tags: ['v*']
 permissions:
   contents: read
-  id-token: write # npm provenance
+  id-token: write # npm trusted publishing (no token) and provenance
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -16,6 +16,8 @@ jobs:
           node-version: 24
           cache: pnpm
           registry-url: https://registry.npmjs.org
+      # trusted publishing needs npm 11.5.1 or later
+      - run: npm install -g npm@latest
       - run: pnpm install --frozen-lockfile
       - run: pnpm build && pnpm test
       - name: Check the tag matches the package versions
@@ -24,6 +26,10 @@ jobs:
           for p in packages/*/package.json; do
             test "$(node -p "require('./$p').version")" = "$v" || { echo "$p is not $v"; exit 1; }
           done
-      - run: pnpm -r publish --access public --no-git-checks --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # pnpm packs (turning workspace:^ into real versions); npm publishes through each package's
+      # trusted publisher on npmjs.com (this repository, this workflow file), with provenance.
+      - run: pnpm -r pack --pack-destination "$RUNNER_TEMP/packs"
+      - run: |
+          for f in "$RUNNER_TEMP"/packs/lorismetrics-card-*.tgz "$RUNNER_TEMP"/packs/lorismetrics-template-sdk-*.tgz "$RUNNER_TEMP"/packs/lorismetrics-cli-*.tgz; do
+            npm publish "$f" --access public
+          done
