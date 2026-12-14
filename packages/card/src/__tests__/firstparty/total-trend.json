@@ -1,0 +1,35 @@
+{
+  "manifest": {
+    "name": "Total with trend",
+    "version": "1.0.0",
+    "kind": "layout",
+    "description": "A running total as a big number, with its maximum per bucket drawn as an area. Buckets are at least one hour."
+  },
+  "config": {
+    "type": "object",
+    "required": ["field"],
+    "properties": {
+      "field": { "x-lm-field": { "types": ["double", "int"] } },
+      "label": { "type": "string", "maxLength": 40, "default": "Total" }
+    }
+  },
+  "queries": {
+    "total": { "fields": [{ "$": "config.field" }], "agg": "max", "interval": { "view": true, "min": "1h" } }
+  },
+  "card": {
+    "body": [{
+      "type": "columns",
+      "columns": [
+        { "weight": 1, "align": "center", "body": [
+          { "type": "stat", "size": "xl",
+            "value": { "$": "total[config.field].last", "format": { "compact": true } },
+            "label": { "$": "config.label" } }
+        ]},
+        { "weight": 2, "body": [
+          { "type": "chart", "kind": "area", "height": "fill",
+            "series": [{ "data": { "$": "total[config.field].series" }, "color": "accent" }] }
+        ]}
+      ]
+    }]
+  }
+}

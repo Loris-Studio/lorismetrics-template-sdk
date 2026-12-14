@@ -1,0 +1,55 @@
+{
+  "manifest": {
+    "name": "Gauge",
+    "version": "2.0.0",
+    "kind": "layout",
+    "description": "Up to ten gauges, each the latest value of one field within a range, colored by warning and critical levels. Gauges that do not fit on one row wrap onto the next."
+  },
+  "config": {
+    "type": "object",
+    "required": ["items"],
+    "properties": {
+      "items": {
+        "type": "array", "minItems": 1, "maxItems": 10,
+        "items": {
+          "type": "object",
+          "required": ["field"],
+          "properties": {
+            "field":    { "x-lm-field": { "types": ["double", "int"] } },
+            "label":    { "type": "string", "maxLength": 40 },
+            "unit":     { "type": "string", "maxLength": 12 },
+            "decimals": { "type": "integer", "minimum": 0, "maximum": 6, "default": 1 },
+            "min":      { "type": "number", "default": 0 },
+            "max":      { "type": "number", "default": 100 },
+            "warn":     { "type": "number" },
+            "crit":     { "type": "number" }
+          }
+        }
+      }
+    }
+  },
+  "queries": {
+    "now": { "fields": { "$": "config.items[*].field" }, "agg": "last", "interval": "view" }
+  },
+  "card": {
+    "body": [{
+      "type": "columns",
+      "minColumnWidth": 104,
+      "each": { "$": "config.items" },
+      "column": {
+        "weight": 1, "align": "center",
+        "body": [{
+          "type": "gauge",
+          "label":    { "$": "item.label" },
+          "value":    { "$": "now[item.field].last" },
+          "unit":     { "$": "item.unit" },
+          "decimals": { "$": "item.decimals" },
+          "min":      { "$": "item.min" },
+          "max":      { "$": "item.max" },
+          "color":    { "$": "now[item.field].last",
+                        "thresholds": [[null, "ok"], [{ "$": "item.warn" }, "warning"], [{ "$": "item.crit" }, "critical"]] }
+        }]
+      }
+    }]
+  }
+}

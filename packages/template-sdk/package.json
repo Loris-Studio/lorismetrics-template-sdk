@@ -1,0 +1,40 @@
+{
+  "name": "@lorismetrics/template-sdk",
+  "version": "0.1.0",
+  "description": "Write Loris Metrics templates: card builders, defineRender, template.json types and checks, and runTemplate for tests.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Loris-Studio/template-sdk.git",
+    "directory": "packages/template-sdk"
+  },
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./test": {
+      "types": "./dist/test.d.ts",
+      "import": "./dist/test.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "!src/__tests__"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@lorismetrics/card": "workspace:^",
+    "quickjs-emscripten": "^0.32.0"
+  }
+}

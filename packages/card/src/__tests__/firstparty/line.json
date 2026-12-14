@@ -1,0 +1,38 @@
+{
+  "manifest": {
+    "name": "Line chart",
+    "version": "1.0.0",
+    "kind": "layout",
+    "description": "One to three fields over time, following the board's interval, function and window."
+  },
+  "config": {
+    "type": "object",
+    "required": ["field"],
+    "properties": {
+      "title":  { "type": "string", "maxLength": 60 },
+      "kind":   { "type": "string", "enum": ["line", "area", "step", "bar"], "default": "line" },
+      "field":  { "x-lm-field": { "types": ["double", "int"] } },
+      "field2": { "x-lm-field": { "types": ["double", "int"] } },
+      "field3": { "x-lm-field": { "types": ["double", "int"] } },
+      "unit":   { "type": "string", "maxLength": 12 }
+    }
+  },
+  "queries": {
+    "data": {
+      "fields": [{ "$": "config.field" }, { "$": "config.field2" }, { "$": "config.field3" }],
+      "agg": "view", "interval": "view", "range": "view"
+    }
+  },
+  "card": {
+    "header": { "title": { "$": "config.title" } },
+    "body": [{
+      "type": "chart", "kind": { "$": "config.kind" }, "height": "fill",
+      "yAxis": { "unit": { "$": "config.unit" } },
+      "series": [
+        { "data": { "$": "data[config.field].series" },  "label": { "$": "config.field" },  "color": "accent" },
+        { "data": { "$": "data[config.field2].series" }, "label": { "$": "config.field2" }, "color": "info" },
+        { "data": { "$": "data[config.field3].series" }, "label": { "$": "config.field3" }, "color": "muted" }
+      ]
+    }]
+  }
+}

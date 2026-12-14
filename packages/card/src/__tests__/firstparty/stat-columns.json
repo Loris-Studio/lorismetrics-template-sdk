@@ -1,0 +1,50 @@
+{
+  "manifest": {
+    "name": "Stat columns",
+    "version": "1.0.0",
+    "kind": "layout",
+    "description": "Up to four numbers side by side, each with a label, a sub-label and warning and critical colors."
+  },
+  "config": {
+    "type": "object",
+    "required": ["items"],
+    "properties": {
+      "items": {
+        "type": "array", "minItems": 1, "maxItems": 4,
+        "items": {
+          "type": "object",
+          "required": ["field"],
+          "properties": {
+            "field":    { "x-lm-field": { "types": ["double", "int"] } },
+            "label":    { "type": "string", "maxLength": 40 },
+            "sublabel": { "type": "string", "maxLength": 40 },
+            "decimals": { "type": "integer", "minimum": 0, "maximum": 6, "default": 1 },
+            "warn":     { "type": "number" },
+            "crit":     { "type": "number" }
+          }
+        }
+      }
+    }
+  },
+  "queries": {
+    "now": { "fields": { "$": "config.items[*].field" }, "agg": "last", "interval": "view" }
+  },
+  "card": {
+    "body": [{
+      "type": "columns",
+      "collapseBelow": 280,
+      "each": { "$": "config.items" },
+      "column": {
+        "weight": 1, "align": "center",
+        "body": [{
+          "type": "stat", "size": "l",
+          "label":    { "$": "item.label" },
+          "sublabel": { "$": "item.sublabel" },
+          "value":    { "$": "now[item.field].last", "format": { "decimals": { "$": "item.decimals" } } },
+          "color":    { "$": "now[item.field].last",
+                        "thresholds": [[null, "ok"], [{ "$": "item.warn" }, "warning"], [{ "$": "item.crit" }, "critical"]] }
+        }]
+      }
+    }]
+  }
+}

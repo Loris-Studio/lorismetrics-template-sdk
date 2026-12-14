@@ -1,0 +1,47 @@
+{
+  "manifest": {
+    "name": "Big number",
+    "version": "1.1.0",
+    "kind": "layout",
+    "description": "The latest value of one field, colored by warning and critical levels, over a sparkline of the board's window."
+  },
+  "config": {
+    "type": "object",
+    "required": ["field"],
+    "properties": {
+      "field":    { "x-lm-field": { "types": ["double", "int"] } },
+      "label":    { "type": "string", "maxLength": 40 },
+      "unit":     { "type": "string", "maxLength": 12 },
+      "decimals": { "type": "integer", "minimum": 0, "maximum": 6, "default": 1 },
+      "warn":     { "type": "number" },
+      "crit":     { "type": "number" }
+    }
+  },
+  "queries": {
+    "now":   { "fields": [{ "$": "config.field" }], "agg": "last", "interval": "view" },
+    "trend": { "fields": [{ "$": "config.field" }], "agg": "view", "interval": "view", "range": "view" }
+  },
+  "card": {
+    "body": [{
+      "type": "stack", "gap": 4,
+      "body": [
+        { "type": "stat", "size": "xl",
+          "label": { "$": "config.label" },
+          "unit":  { "$": "config.unit" },
+          "value": { "$": "now[config.field].last", "format": { "decimals": { "$": "config.decimals" } } },
+          "color": { "$": "now[config.field].last",
+                     "thresholds": [[null, "ok"], [{ "$": "config.warn" }, "warning"], [{ "$": "config.crit" }, "critical"]] } },
+        { "type": "chart", "kind": "sparkline", "height": 32,
+          "series": [{ "data": { "$": "trend[config.field].series" }, "color": "accent" }] }
+      ]
+    }]
+  },
+  "alerts": [
+    { "key": "warn", "name": "High", "field": { "$": "config.field" }, "mode": "push",
+      "comparison": "above", "threshold": { "$": "config.warn", "default": 80 }, "severity": "warning" },
+    { "key": "crit", "name": "Critical", "field": { "$": "config.field" }, "mode": "push",
+      "comparison": "above", "threshold": { "$": "config.crit", "default": 95 }, "severity": "critical" },
+    { "key": "silent", "name": "No data", "field": { "$": "config.field" }, "mode": "push",
+      "comparison": "noData", "hold": "15m", "severity": "warning" }
+  ]
+}

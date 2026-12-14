@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lorismetrics.com/schema/template.v1.json",
+  "title": "Loris Metrics template.json",
+  "description": "A template's description and settings. Loris Metrics reads this file, the README, the icon and the dist folder at one commit, and nothing else in the repository.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "version", "kind", "publisher", "dist", "entry", "config", "queries"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+    "version": { "type": "string", "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$", "description": "MAJOR.MINOR.PATCH. A version is published once." },
+    "kind": { "enum": ["layout", "code"], "description": "layout: dist/card.json is the card. code: dist/render.js returns it." },
+    "description": { "type": "string", "maxLength": 500 },
+    "tags": { "type": "array", "maxItems": 5, "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,23}$" } },
+    "icon": { "type": "string", "pattern": "\\.(svg|png)$", "description": "A path in the template's folder, outside dist." },
+    "readme": { "type": "string", "description": "A Markdown file shown on the template's Overview tab." },
+    "license": { "type": "string", "maxLength": 60 },
+    "minAppVersion": { "type": "string", "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$" },
+    "publisher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code"],
+      "properties": { "code": { "type": "string", "pattern": "^lmp_[a-z0-9]{10}$", "description": "Your publisher code: Loris Metrics → Gallery → My templates." } }
+    },
+    "dist": { "type": "string", "minLength": 1, "description": "The folder of the built files (committed)." },
+    "entry": { "enum": ["card.json", "render.js"] },
+    "config": {
+      "type": "object",
+      "description": "A JSON Schema (object) of the settings a user fills in. A property with x-lm-field picks a webhook field: {\"x-lm-field\": {\"types\": [\"double\", \"int\"]}}.",
+      "required": ["type"],
+      "properties": { "type": { "const": "object" } }
+    },
+    "queries": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z][A-Za-z0-9_]{0,31}$", "not": { "enum": ["config", "item", "meta", "alerts"] } },
+      "additionalProperties": { "$ref": "#/$defs/query" }
+    },
+    "alerts": { "type": "array", "maxItems": 10, "items": { "type": "object" }, "description": "Default alert rules, created switched off." }
+  },
+  "allOf": [
+    { "if": { "properties": { "kind": { "const": "layout" } } }, "then": { "properties": { "entry": { "const": "card.json" } } } },
+    { "if": { "properties": { "kind": { "const": "code" } } }, "then": { "properties": { "entry": { "const": "render.js" } } } }
+  ],
+  "$defs": {
+    "binding": { "type": "object", "required": ["$"], "properties": { "$": { "type": "string", "minLength": 1 } } },
+    "query": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fields"],
+      "properties": {
+        "fields": { "oneOf": [{ "$ref": "#/$defs/binding" }, { "type": "array" }] },
+        "agg": { "enum": ["view", "first", "last", "min", "max", "mean", "median", "p75", "p95", "p99"] },
+        "interval": {
+          "oneOf": [
+            { "enum": ["view", "15s", "1m", "15m", "30m", "1h", "6h", "12h", "1d"] },
+            { "type": "object", "additionalProperties": false, "required": ["view", "min"], "properties": { "view": { "const": true }, "min": { "enum": ["15s", "1m", "15m", "30m", "1h", "6h", "12h", "1d"] } } }
+          ]
+        },
+        "range": { "enum": ["view", "1h", "6h", "24h", "7d", "30d"] }
+      }
+    }
+  }
+}

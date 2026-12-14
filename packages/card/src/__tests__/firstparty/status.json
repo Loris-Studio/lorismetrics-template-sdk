@@ -1,0 +1,41 @@
+{
+  "manifest": {
+    "name": "Status",
+    "version": "1.0.0",
+    "kind": "layout",
+    "description": "The latest value of up to twelve fields as labelled badges, for text, yes/no and small numbers."
+  },
+  "config": {
+    "type": "object",
+    "required": ["items"],
+    "properties": {
+      "items": {
+        "type": "array", "minItems": 1, "maxItems": 12,
+        "items": {
+          "type": "object",
+          "required": ["field"],
+          "properties": {
+            "field": { "x-lm-field": { "types": ["text", "bool", "int", "double"] } },
+            "label": { "type": "string", "maxLength": 40 }
+          }
+        }
+      }
+    }
+  },
+  "queries": {
+    "now": { "fields": { "$": "config.items[*].field" }, "agg": "last", "interval": "view" }
+  },
+  "card": {
+    "body": [{
+      "type": "stack", "gap": 6,
+      "each": { "$": "config.items" },
+      "body": [{
+        "type": "columns",
+        "columns": [
+          { "weight": 1, "body": [{ "type": "text", "style": "caption", "text": { "$": "item.label" } }] },
+          { "weight": 1, "align": "end", "body": [{ "type": "badge", "text": { "$": "now[item.field].last" }, "color": "info" }] }
+        ]
+      }]
+    }]
+  }
+}
