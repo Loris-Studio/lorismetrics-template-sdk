@@ -13,7 +13,7 @@ a board. A template lives in a folder of a public GitHub repository. Loris Metri
 The schemas are in [`schema/`](schema): [`template.v1.json`](schema/template.v1.json) for `template.json`
 (also at `https://lorismetrics.com/schema/template.v1.json`) and [`card.v1.json`](schema/card.v1.json).
 The authoring guide is [`docs/authoring.md`](docs/authoring.md). Example templates, and the folder layout
-to copy, are in [Loris-Studio/templates](https://github.com/Loris-Studio/templates).
+to copy, are in [Loris-Studio/lorismetrics-templates](https://github.com/Loris-Studio/lorismetrics-templates).
 
 ## Quick start
 

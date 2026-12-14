@@ -58,8 +58,14 @@ export async function build(dir: string, out?: string): Promise<string[]> {
     // The SDK this CLI ships with, so a template builds the same way wherever it lives, and the
     // builders match the checks above.
     alias: { '@lorismetrics/template-sdk': SDK_ENTRY },
+    // File markers relative to the template's folder ("// src/render.ts").
+    absWorkingDir: dir,
   });
-  const code = await readFile(join(dist, 'render.js'), 'utf8');
+  // The SDK's markers name where it is installed, which differs between machines and CI: name the
+  // package instead, so a build is the same everywhere and --check-dist can compare it.
+  const raw = await readFile(join(dist, 'render.js'), 'utf8');
+  const code = raw.replace(/^\/\/ \S*?(?:@lorismetrics\/|packages\/)template-sdk\/(\S+)$/gm, '// @lorismetrics/template-sdk/$1');
+  await writeFile(join(dist, 'render.js'), code);
   checkRenderModule(code);
   return [join(dist, 'render.js')];
 }

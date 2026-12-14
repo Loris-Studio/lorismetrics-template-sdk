@@ -25,6 +25,10 @@ describe.each(['layout', 'code'] as const)('a new %s template', (kind) => {
       const code = await readFile(join(dir, 'dist/render.js'), 'utf8');
       expect(code).not.toMatch(/^import /m);
       expect(code).toMatch(/export \{|export default/);
+      // Markers name the package and the template's own files, never a path on this machine.
+      expect(code).toContain('// @lorismetrics/template-sdk/dist/builders.js');
+      expect(code).toContain('// src/render.ts');
+      expect(code).not.toMatch(/^\/\/ .*(\.\.\/|node_modules|packages\/)/m);
     }
   }, 30_000);
 });

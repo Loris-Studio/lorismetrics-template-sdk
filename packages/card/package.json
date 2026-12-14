@@ -4,7 +4,7 @@
   "description": "The Loris Metrics card format and engine: bindings, queries, defaults, expansion and validation.",
   "license": "MIT",
   "type": "module",
-  "repository": { "type": "git", "url": "https://github.com/Loris-Studio/template-sdk.git", "directory": "packages/card" },
+  "repository": { "type": "git", "url": "https://github.com/Loris-Studio/lorismetrics-template-sdk.git", "directory": "packages/card" },
   "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
