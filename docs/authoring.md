@@ -135,6 +135,25 @@ Plain data, created switched off on each new chart; the user turns on the ones t
 fails when the committed `dist/` differs from a fresh build (use it in CI). `lm-template preview` prints the
 drawn card as an outline.
 
+### In the browser
+
+```bash
+npx lm-template preview my-template --web
+```
+
+builds the template, serves it from your computer and opens the preview page of the Loris Metrics web app,
+which draws it with the app's own renderer: pick a fixture, Phone or Wide, Light or Dark. Saving a source
+file or a fixture rebuilds it and the page redraws within a second; a build error shows on the page. You
+need no Loris Metrics account.
+
+- Nothing is uploaded: the page reads the template from `127.0.0.1` and draws it in your browser tab.
+- The server listens on `127.0.0.1` only, under a random address that changes every run, and answers
+  only the web app. Stop it with Ctrl-C.
+- Your browser may ask whether app.lorismetrics.com may reach devices on your computer or local network:
+  allow it for the preview to connect.
+- `--app http://localhost:8081` uses a web app you run yourself, `--port` fixes the port, and `--no-open`
+  prints the address instead of opening it.
+
 ## Publishing
 
 1. Bump `version` in `template.json`, run `lm-template build`, commit `dist/`.

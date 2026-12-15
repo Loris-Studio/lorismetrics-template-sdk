@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { SourceError } from '@lorismetrics/template-sdk';
 
 import { build, checkDist, init, preview, test, validate } from './commands.js';
+import { serve } from './serve.js';
 
 const HELP = `lm-template: create, check, build, test and preview Loris Metrics templates.
 
@@ -15,6 +16,8 @@ Usage: lm-template <command> [folder] [options]   (folder: the one holding templ
   validate [folder]              the checks Loris Metrics runs when it fetches a version
   test [folder] [--check-dist]   draw the card for every fixtures/*.json (and compare dist/ with a fresh build)
   preview [folder] [--fixture name]   print the drawn card as an outline
+  preview [folder] --web [--app URL] [--port N] [--no-open]
+                                 draw it in the browser with the app's renderer, redrawn on every change
 
 Publishing: bump version in template.json, build, commit dist/, tag <folder>@<version>, push,
 then in Loris Metrics: Gallery → My templates → Publish from GitHub.`;
@@ -29,7 +32,7 @@ async function main(argv: string[]): Promise<number> {
     const a = rest[i];
     if (a.startsWith('--')) {
       const next = rest[i + 1];
-      if (next !== undefined && !next.startsWith('--') && ['--kind', '--name', '--publisher', '--fixture'].includes(a)) {
+      if (next !== undefined && !next.startsWith('--') && ['--kind', '--name', '--publisher', '--fixture', '--app', '--port'].includes(a)) {
         flags.set(a.slice(2), next);
         i++;
       } else flags.set(a.slice(2), true);
@@ -63,9 +66,21 @@ async function main(argv: string[]): Promise<number> {
       }
       log(`✓ ${await test(dir, log)} fixtures`);
       return 0;
-    case 'preview':
-      await preview(dir, str('fixture'), log);
+    case 'preview': {
+      if (!flags.has('web')) {
+        await preview(dir, str('fixture'), log);
+        return 0;
+      }
+      const port = str('port') !== undefined ? Number(str('port')) : undefined;
+      if (port !== undefined && !(Number.isInteger(port) && port > 0 && port < 65536)) throw new Error('--port is a number from 1 to 65535');
+      const served = await serve(dir, { app: str('app'), port, open: !flags.has('no-open') }, log);
+      await new Promise<void>((done) => {
+        const stop = () => void served.close().then(done);
+        process.once('SIGINT', stop);
+        process.once('SIGTERM', stop);
+      });
       return 0;
+    }
     case undefined:
     case 'help':
     case '--help':
