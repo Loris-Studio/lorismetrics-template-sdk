@@ -139,6 +139,8 @@ drawn card as an outline.
 
 ```bash
 npx lm-template preview my-template --web
+# or, with pnpm:
+pnpm exec lm-template preview my-template --web
 ```
 
 builds the template, serves it from your computer and opens the preview page of the Loris Metrics web app,

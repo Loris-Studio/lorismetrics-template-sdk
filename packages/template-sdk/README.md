@@ -13,7 +13,7 @@ export default defineRender<{ field: string }>((config, data) =>
 );
 ```
 
-Start a template with `npx @lorismetrics/cli init my-template`. The
+Start a template with `npx @lorismetrics/cli init my-template` (with pnpm: `pnpm dlx @lorismetrics/cli init my-template`). The
 [authoring guide](https://github.com/Loris-Studio/lorismetrics-template-sdk/blob/main/docs/authoring.md) covers the folder, `template.json`, bindings and
 publishing from GitHub; [Loris-Studio/lorismetrics-templates](https://github.com/Loris-Studio/lorismetrics-templates)
 has four templates to copy. MIT.

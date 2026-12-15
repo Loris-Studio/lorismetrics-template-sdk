@@ -25,6 +25,16 @@ npx lm-template test templates/my-card
 npx lm-template preview templates/my-card
 ```
 
+With pnpm (no npm or npx needed):
+
+```bash
+pnpm add -D @lorismetrics/cli @lorismetrics/template-sdk
+pnpm exec lm-template init templates/my-card --kind code --publisher lmp_xxxxxxxxxx
+pnpm exec lm-template build templates/my-card
+pnpm exec lm-template test templates/my-card
+pnpm exec lm-template preview templates/my-card
+```
+
 Your publisher code is in Loris Metrics under Gallery → My templates. It shows the folder is yours; it is
 not a secret.
 
