@@ -57,6 +57,3 @@ MIT licensed.
    `workspace:^`, written as `^<version>` when packed).
 2. Commit, tag `v<version>` and push the tag. `release.yml` builds, tests, checks the tag against the
    versions, and publishes the three packages to npm through npm's trusted publishing (no token).
-
-The first release (0.1.0) was published by hand, because npm adds a trusted publisher only to a package
-that exists.
