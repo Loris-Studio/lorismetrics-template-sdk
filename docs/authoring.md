@@ -147,12 +147,12 @@ file or a fixture rebuilds it and the page redraws within a second; a build erro
 need no Loris Metrics account.
 
 - Nothing is uploaded: the page reads the template from `127.0.0.1` and draws it in your browser tab.
-- The server listens on `127.0.0.1` only, under a random address that changes every run, and answers
-  only the web app. Stop it with Ctrl-C.
+- The server listens on `127.0.0.1` port 8080 (`--port` for another), under a random path that changes
+  every run, and answers only the web app. Stop it with Ctrl-C.
 - Your browser may ask whether app.lorismetrics.com may reach devices on your computer or local network:
   allow it for the preview to connect.
-- `--app http://localhost:8081` uses a web app you run yourself, `--port` fixes the port, and `--no-open`
-  prints the address instead of opening it.
+- `--app http://localhost:8081` uses a web app you run yourself, `--port 9000` serves on another port (if
+  8080 is taken, the command says so), and `--no-open` prints the address instead of opening it.
 
 ## Publishing
 

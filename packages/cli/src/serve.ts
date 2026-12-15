@@ -16,6 +16,7 @@ import { join, relative, sep } from 'node:path';
 import { build, validate, type Log } from './commands.js';
 
 export const DEFAULT_APP = 'https://app.lorismetrics.com';
+export const DEFAULT_PORT = 8080;
 
 /** What the CLI serves; the page checks it again, since anything may answer on a local port. */
 export const SERVE_LIMITS = { fixtures: 20, fixtureBytes: 256 * 1024 };
@@ -172,9 +173,15 @@ export async function serve(dir: string, opts: { app?: string; port?: number; op
     res.end(body);
   };
 
+  const wanted = opts.port ?? DEFAULT_PORT;
   await new Promise<void>((ok, fail) => {
-    server.once('error', fail);
-    server.listen(opts.port ?? 0, '127.0.0.1', () => ok());
+    server.once('error', (e: NodeJS.ErrnoException) => {
+      watcher?.close();
+      if (e.code === 'EADDRINUSE') fail(new Error(`port ${wanted} is in use on 127.0.0.1: pick another with --port`));
+      else if (e.code === 'EACCES') fail(new Error(`port ${wanted} needs other permissions: pick another with --port`));
+      else fail(e);
+    });
+    server.listen(wanted, '127.0.0.1', () => ok());
   });
   port = (server.address() as AddressInfo).port;
   const src = `http://127.0.0.1:${port}/${token}/`;

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { init } from '../commands.js';
-import { appOrigin, serve, type Served } from '../serve.js';
+import { appOrigin, DEFAULT_PORT, serve, type Served } from '../serve.js';
 
 const APP = 'https://app.lorismetrics.com';
 
@@ -28,7 +28,7 @@ describe('preview --web server', () => {
   beforeAll(async () => {
     dir = await mkdtemp(join(tmpdir(), 'lm-serve-'));
     await init(join(dir, 't'), { kind: 'code', name: 'Served' }, () => {});
-    s = await serve(join(dir, 't'), { open: false }, () => {});
+    s = await serve(join(dir, 't'), { open: false, port: 0 }, () => {});
   }, 30_000);
   afterAll(async () => {
     await s.close();
@@ -82,6 +82,16 @@ describe('preview --web server', () => {
     expect(good.doc.code).toContain('fixed');
     expect(good.revision).not.toBe(bad.revision);
   }, 15_000);
+
+  it('uses the port asked for, and says so when it is taken', async () => {
+    const t = await serve(join(dir, 't'), { open: false, port: s.port }, () => {}).catch((e: Error) => e);
+    expect(t).toBeInstanceOf(Error);
+    expect((t as Error).message).toBe(`port ${s.port} is in use on 127.0.0.1: pick another with --port`);
+  });
+
+  it('defaults to port 8080', () => {
+    expect(DEFAULT_PORT).toBe(8080);
+  });
 
   it('takes an http(s) app origin only', () => {
     expect(appOrigin('http://localhost:8081/x')).toBe('http://localhost:8081');

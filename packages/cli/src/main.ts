@@ -16,7 +16,7 @@ Usage: lm-template <command> [folder] [options]   (folder: the one holding templ
   validate [folder]              the checks Loris Metrics runs when it fetches a version
   test [folder] [--check-dist]   draw the card for every fixtures/*.json (and compare dist/ with a fresh build)
   preview [folder] [--fixture name]   print the drawn card as an outline
-  preview [folder] --web [--app URL] [--port N] [--no-open]
+  preview [folder] --web [--app URL] [--port N (8080)] [--no-open]
                                  draw it in the browser with the app's renderer, redrawn on every change
 
 Publishing: bump version in template.json, build, commit dist/, tag <folder>@<version>, push,
