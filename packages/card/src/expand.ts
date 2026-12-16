@@ -29,7 +29,7 @@ function list(body: Json | undefined, ctx: Context): ResolvedElement[] {
 }
 
 /** Where a chart series comes from: its field and its buckets' start and step, so alerts can be drawn on it. */
-export type SeriesSource = { field: string; start: string; step: number } | null;
+export type SeriesSource = { field: string; start: string; step: number; detailFrom?: string } | null;
 
 /** For a series bound to `<query>[<field>].series` (or `.name.series`): the field and its time axis. */
 export function seriesSource(data: unknown, ctx: Context): SeriesSource {
@@ -41,7 +41,7 @@ export function seriesSource(data: unknown, ctx: Context): SeriesSource {
     const field = seg.kind === 'name' ? seg.name : seg.kind === 'lookup' ? resolvePath(seg.path, ctx) : undefined;
     const fd = resolvePath(data.$.slice(0, -'.series'.length), ctx) as FieldData | undefined;
     if (typeof field !== 'string' || !fd || typeof fd.start !== 'string' || typeof fd.step !== 'number') return null;
-    return { field, start: fd.start, step: fd.step };
+    return fd.detailFrom === undefined ? { field, start: fd.start, step: fd.step } : { field, start: fd.start, step: fd.step, detailFrom: fd.detailFrom };
   } catch {
     return null;
   }

@@ -4,7 +4,7 @@ export type JsonObject = { [k: string]: Json };
 
 export type Binding = { $: string; format?: Json; thresholds?: Json };
 
-export const INTERVALS = ['15s', '1m', '15m', '30m', '1h', '6h', '12h', '1d'] as const;
+export const INTERVALS = ['15s', '30s', '1m', '15m', '30m', '1h', '6h', '12h', '1d'] as const;
 export const FUNCS = ['first', 'last', 'min', 'max', 'mean', 'median', 'p75', 'p95', 'p99'] as const;
 export const WINDOWS = ['1h', '6h', '24h', '7d', '30d'] as const;
 export type Interval = (typeof INTERVALS)[number];
@@ -57,6 +57,8 @@ export type FieldData = {
   series: (number | string | boolean | null)[];
   start: string;
   step: number;
+  /** Sub-minute intervals (Tier 3): buckets before this moment repeat 1-minute values. */
+  detailFrom?: string;
   last: number | string | boolean | null;
   first: number | string | boolean | null;
   min: number | null;

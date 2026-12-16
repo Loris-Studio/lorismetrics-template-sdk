@@ -1,6 +1,6 @@
 {
   "name": "@lorismetrics/template-sdk",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Write Loris Metrics templates: card builders, defineRender, template.json types and checks, and runTemplate for tests.",
   "license": "MIT",
   "type": "module",

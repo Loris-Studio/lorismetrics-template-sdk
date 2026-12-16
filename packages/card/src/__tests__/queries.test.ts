@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { planQueries, numericFields, resolveSettings } from '../queries.js';
 import type { FieldType, View } from '../types.js';
+import { fitInterval, intervalsFor, windowsFor } from '../view.js';
 import { ctx, template } from './fixtures.js';
 
 const view: View = { interval: '15m', func: 'mean', window: '24h' };
@@ -16,6 +17,26 @@ describe('settings', () => {
   it('never uses 15s and stays under the bucket cap', () => {
     expect(resolveSettings({ fields: [] }, { ...view, interval: '15s', window: '1h' }).interval).toBe('1m');
     expect(resolveSettings({ fields: [], interval: '1m', range: '30d' }, view).interval).toBe('30m'); // 1440 buckets
+  });
+  it('keeps 15s and 30s for a Tier 3 webhook, on the 1h window', () => {
+    expect(resolveSettings({ fields: [] }, { ...view, interval: '15s', window: '1h' }, true).interval).toBe('15s');
+    expect(resolveSettings({ fields: [] }, { ...view, interval: '30s', window: '1h' }, true).interval).toBe('30s');
+    expect(resolveSettings({ fields: [] }, { ...view, interval: '30s', window: '1h' }).interval).toBe('1m');
+    expect(resolveSettings({ fields: [], range: '6h' }, { ...view, interval: '15s', window: '1h' }, true).interval).toBe('1m');
+  });
+});
+
+describe('sub-minute intervals', () => {
+  it('are offered only on Tier 3 and with the 1h window', () => {
+    expect(intervalsFor('1h')).not.toContain('15s');
+    expect(intervalsFor('1h', true).slice(0, 3)).toEqual(['15s', '30s', '1m']);
+    expect(intervalsFor('1h')).not.toContain('30s');
+    expect(intervalsFor('6h', true)).not.toContain('15s');
+    expect(intervalsFor('6h', true)).not.toContain('30s');
+    expect(windowsFor('15s')).toEqual(['1h']);
+    expect(windowsFor('30s')).toEqual(['1h']);
+    expect(fitInterval('24h', '15s')).toBe('1m');
+    expect(fitInterval('1h', '15s')).toBe('15s');
   });
 });
 

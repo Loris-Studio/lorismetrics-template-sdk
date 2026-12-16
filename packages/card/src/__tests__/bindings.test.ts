@@ -65,3 +65,10 @@ describe('thresholds and format', () => {
     ).toEqual({ value: '60.00', color: 'warning', series: [{ data: [12.3456, 60] }] });
   });
 });
+
+describe('fieldData detailFrom', () => {
+  it('carries the start of full detail only when given', () => {
+    expect(fieldData([1, 2], '2026-12-05T10:00:00Z', 15)).not.toHaveProperty('detailFrom');
+    expect(fieldData([1, 2], '2026-12-05T10:00:00Z', 15, '2026-12-05T10:00:15Z').detailFrom).toBe('2026-12-05T10:00:15Z');
+  });
+});
