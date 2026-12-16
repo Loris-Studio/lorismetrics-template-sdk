@@ -129,7 +129,7 @@ export function resolveDeep(v: unknown, ctx: Context): unknown {
 }
 
 /** Builds a field's FieldData from one query series. */
-export function fieldData(series: (number | string | boolean | null)[], start: string, step: number): FieldData {
+export function fieldData(series: (number | string | boolean | null)[], start: string, step: number, detailFrom?: string): FieldData {
   let first: FieldData['first'] = null;
   let last: FieldData['last'] = null;
   let min: number | null = null;
@@ -147,7 +147,8 @@ export function fieldData(series: (number | string | boolean | null)[], start: s
       n++;
     }
   }
-  return { series, start, step, first, last, min, max, mean: n ? sum / n : null };
+  const fd: FieldData = { series, start, step, first, last, min, max, mean: n ? sum / n : null };
+  return detailFrom === undefined ? fd : { ...fd, detailFrom };
 }
 
 export type { Json };

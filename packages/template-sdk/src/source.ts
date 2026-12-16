@@ -55,7 +55,7 @@ const PUBLISHER = /^lmp_[a-z0-9]{10}$/;
 const SEGMENT = /^[A-Za-z0-9._-]{1,100}$/;
 const QUERY_NAME = /^[a-z][A-Za-z0-9_]{0,31}$/;
 const ROOTS = ['config', 'item', 'meta', 'alerts'];
-export const INTERVALS = ['15s', '1m', '15m', '30m', '1h', '6h', '12h', '1d'];
+export const INTERVALS = ['15s', '30s', '1m', '15m', '30m', '1h', '6h', '12h', '1d'];
 export const FUNCS = ['first', 'last', 'min', 'max', 'mean', 'median', 'p75', 'p95', 'p99'];
 export const WINDOWS = ['1h', '6h', '24h', '7d', '30d'];
 

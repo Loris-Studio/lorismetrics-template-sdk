@@ -1,6 +1,6 @@
 {
   "name": "@lorismetrics/card",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "The Loris Metrics card format and engine: bindings, queries, defaults, expansion and validation.",
   "license": "MIT",
   "type": "module",
@@ -8,7 +8,7 @@
   "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js", "default": "./dist/index.js" } },
   "files": ["dist", "src", "!src/__tests__"],
   "scripts": {
     "build": "tsc -p tsconfig.json",

@@ -4,7 +4,7 @@
 // POST /query requests to run (window ending now) and the label a chart carries when it differs from
 // the board.
 import { resolveDeep } from './bindings.js';
-import { fitInterval, INTERVAL_SECONDS, maxInterval } from './view.js';
+import { fitInterval, INTERVAL_SECONDS, maxInterval, subMinute } from './view.js';
 import type { Context, FieldType, Func, Interval, QuerySpec, TemplateDoc, View, Window } from './types.js';
 
 export type DataRequest = { fields: string[]; agg: Func; interval: Interval; window: Window };
@@ -36,15 +36,18 @@ export function queryFields(spec: QuerySpec, ctx: Context): string[] {
   return names;
 }
 
-export function resolveSettings(spec: QuerySpec, view: View): { agg: Func; interval: Interval; window: Window } {
+/** `realtime`: the chart reads a Tier 3 webhook, so it may use 15s and 30s. */
+export function resolveSettings(spec: QuerySpec, view: View, realtime = false): { agg: Func; interval: Interval; window: Window } {
   const agg = !spec.agg || spec.agg === 'view' ? view.func : spec.agg;
   const window = !spec.range || spec.range === 'view' ? view.window : spec.range;
   let interval: Interval;
   if (!spec.interval || spec.interval === 'view') interval = view.interval;
   else if (typeof spec.interval === 'object') interval = maxInterval(view.interval, spec.interval.min);
   else interval = spec.interval;
-  // A non-Tier-3 chart never uses 15s; and never more buckets than the cap.
-  if (interval === '15s') interval = '1m';
+  // A non-Tier-3 chart never uses 15s or 30s, and never more buckets than the cap. A Tier 3 chart keeps
+  // them in time travel too: the server repeats 1-minute values beyond the last hour, and the chart marks
+  // that part (`detail_from`).
+  if (subMinute(interval) && !realtime) interval = '1m';
   return { agg, interval: fitInterval(window, interval), window };
 }
 
@@ -56,7 +59,7 @@ export function isCurrentValue(spec: QuerySpec): boolean {
   return spec.agg === 'last' && (!spec.interval || spec.interval === 'view');
 }
 
-export function planQueries(doc: TemplateDoc, ctx: Context, view: View, types: Record<string, FieldType>): QueryPlan {
+export function planQueries(doc: TemplateDoc, ctx: Context, view: View, types: Record<string, FieldType>, realtime = false): QueryPlan {
   const plan: QueryPlan = { queries: {}, requests: [], currentValues: [] };
   const seen = new Map<string, DataRequest>();
   const add = (r: DataRequest) => {
@@ -71,7 +74,7 @@ export function planQueries(doc: TemplateDoc, ctx: Context, view: View, types: R
   for (const name of Object.keys(doc.queries).sort()) {
     const spec = doc.queries[name];
     const fields = queryFields(spec, ctx).filter((f) => types[f] !== undefined);
-    const s = resolveSettings(spec, view);
+    const s = resolveSettings(spec, view, realtime);
     const numeric = fields.filter((f) => types[f] !== 'text');
     const text = fields.filter((f) => types[f] === 'text');
     plan.queries[name] = [];
