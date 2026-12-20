@@ -1,6 +1,6 @@
 {
   "name": "@lorismetrics/card",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "The Loris Metrics card format and engine: bindings, queries, defaults, expansion and validation.",
   "license": "MIT",
   "type": "module",

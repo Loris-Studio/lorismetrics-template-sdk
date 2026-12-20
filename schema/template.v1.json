@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://lorismetrics.com/schema/template.v1.json",
   "title": "Loris Metrics template.json",
-  "description": "A template's description and settings. Loris Metrics reads this file, the README, the icon and the dist folder at one commit, and nothing else in the repository.",
+  "description": "A template's description and settings. Loris Metrics reads this file, the README, the icon, the samples and the dist folder at one commit, and nothing else in the repository.",
   "type": "object",
   "additionalProperties": false,
   "required": ["name", "version", "kind", "publisher", "dist", "entry", "config", "queries"],
@@ -37,7 +37,12 @@
       "propertyNames": { "pattern": "^[a-z][A-Za-z0-9_]{0,31}$", "not": { "enum": ["config", "item", "meta", "alerts"] } },
       "additionalProperties": { "$ref": "#/$defs/query" }
     },
-    "alerts": { "type": "array", "maxItems": 10, "items": { "type": "object" }, "description": "Default alert rules, created switched off." }
+    "alerts": { "type": "array", "maxItems": 10, "items": { "type": "object" }, "description": "Default alert rules, created switched off." },
+    "samples": {
+      "type": "array", "maxItems": 5, "uniqueItems": true,
+      "items": { "type": "string", "pattern": "\\.json$" },
+      "description": "Sample data files (fixtures) in the template's folder, outside dist. The template page's Preview draws the card with them, the first by default; without samples it makes up data from the settings. Each is {title?, config, data?, step?, asOf?, alerts?}."
+    }
   },
   "allOf": [
     { "if": { "properties": { "kind": { "const": "layout" } } }, "then": { "properties": { "entry": { "const": "card.json" } } } },

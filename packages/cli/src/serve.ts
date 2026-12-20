@@ -13,7 +13,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net';
 import { join, relative, sep } from 'node:path';
 
-import { build, validate, type Log } from './commands.js';
+import { build, readSource, validate, type Log } from './commands.js';
 
 export const DEFAULT_APP = 'https://app.lorismetrics.com';
 export const DEFAULT_PORT = 8080;
@@ -53,6 +53,7 @@ async function readBundle(dir: string, buildError: string | null): Promise<Omit<
       license: s.license,
       minAppVersion: s.minAppVersion,
       entry: s.kind === 'code' ? `${s.dist}/${s.entry}` : undefined,
+      samples: s.samples,
     };
     const doc = {
       manifest,
@@ -69,13 +70,17 @@ async function readBundle(dir: string, buildError: string | null): Promise<Omit<
 
 async function readFixtures(dir: string): Promise<Bundle['fixtures']> {
   const fdir = join(dir, 'fixtures');
-  if (!existsSync(fdir)) return [];
-  const names = (await readdir(fdir)).filter((n) => n.endsWith('.json')).sort().slice(0, SERVE_LIMITS.fixtures);
+  const found = existsSync(fdir) ? (await readdir(fdir)).filter((n) => n.endsWith('.json')).sort().map((n) => `fixtures/${n}`) : [];
+  // The samples template.json names come first, in its order (the Preview in the app opens on the first).
+  const samples = await readSource(dir).then((s) => s.samples ?? [], () => [] as string[]);
+  const names = [...samples, ...found.filter((n) => !samples.includes(n))].slice(0, SERVE_LIMITS.fixtures);
   const out: Bundle['fixtures'] = [];
-  for (const name of names) {
-    const path = join(fdir, name);
-    if ((await stat(path)).size > SERVE_LIMITS.fixtureBytes) continue;
+  for (const rel of names) {
+    const path = join(dir, rel);
+    const st = await stat(path).catch(() => null);
+    if (!st || st.size > SERVE_LIMITS.fixtureBytes) continue;
     try {
+      const name = rel.startsWith('fixtures/') && !rel.slice(9).includes('/') ? rel.slice(9) : rel;
       out.push({ name, fixture: JSON.parse(await readFile(path, 'utf8')) });
     } catch {
       // A fixture that is not JSON is left out; `lm-template test` reports it.

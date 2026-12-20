@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { basename, dirname, join, relative } from 'node:path';
 
 import type { ResolvedElement } from '@lorismetrics/card';
-import { checkLayoutCard, checkRenderModule, checkSource, LIMITS, SourceError, type TemplateSource } from '@lorismetrics/template-sdk';
+import { checkLayoutCard, checkRenderModule, checkSample, checkSource, LIMITS, SourceError, type TemplateSource } from '@lorismetrics/template-sdk';
 import { runTemplate, type Fixture } from '@lorismetrics/template-sdk/test';
 import { build as esbuild } from 'esbuild';
 import { parse as parseYaml } from 'yaml';
@@ -92,7 +92,22 @@ export async function validate(dir: string, log: Log): Promise<TemplateSource> {
   const text = await readFile(entry, 'utf8');
   if (s.kind === 'code') checkRenderModule(text);
   else checkLayoutCard(JSON.parse(text), s);
+  for (const [i, p] of (s.samples ?? []).entries()) {
+    const path = join(dir, p);
+    if (!existsSync(path)) throw new SourceError(`/samples/${i}`, `${p} is missing`);
+    const sample = await readFile(path, 'utf8');
+    try {
+      checkSample(sample, s, p);
+    } catch (e) {
+      if (e instanceof SourceError) throw new SourceError(`/samples/${i}`, `${p}: ${e.message}`);
+      throw e;
+    }
+    total += Buffer.byteLength(sample);
+  }
+  if (total > LIMITS.version) throw new SourceError('/', `the served files add up to more than ${LIMITS.version / 1024} KB`);
   log(`${s.dist}/: ${files.map((f) => f.name).join(', ')} · ${(total / 1024).toFixed(1)} KB served`);
+  if (s.samples?.length) log(`samples: ${s.samples.join(', ')} (the Preview opens on the first)`);
+  else log('samples: none (the Preview makes up data from the settings; name fixtures in "samples" to show your own)');
   return s;
 }
 
@@ -114,11 +129,16 @@ export async function checkDist(dir: string): Promise<void> {
 
 const hash = (b: Buffer) => createHash('sha256').update(b).digest('hex');
 
+/** fixtures/*.json, and the samples template.json names elsewhere in the folder (named by their path). */
 export async function fixtures(dir: string): Promise<{ name: string; fixture: Fixture }[]> {
   const fdir = join(dir, 'fixtures');
-  if (!existsSync(fdir)) return [];
-  const names = (await readdir(fdir)).filter((n) => n.endsWith('.json')).sort();
-  return Promise.all(names.map(async (name) => ({ name, fixture: JSON.parse(await readFile(join(fdir, name), 'utf8')) as Fixture })));
+  const names = existsSync(fdir) ? (await readdir(fdir)).filter((n) => n.endsWith('.json')).sort() : [];
+  const list = names.map((name) => ({ name, path: join(fdir, name) }));
+  const source = existsSync(join(dir, 'template.json')) ? await readSource(dir).catch(() => null) : null;
+  for (const p of source?.samples ?? []) {
+    if (!p.startsWith('fixtures/') || p.slice('fixtures/'.length).includes('/')) list.push({ name: p, path: join(dir, p) });
+  }
+  return Promise.all(list.map(async ({ name, path }) => ({ name, fixture: JSON.parse(await readFile(path, 'utf8')) as Fixture })));
 }
 
 /** Draws the card for each fixture in fixtures/: a render that fails, runs too long or returns a bad card fails. */
@@ -194,12 +214,13 @@ export async function init(dir: string, opts: { kind: 'layout' | 'code'; name?: 
       now: { fields: [{ $: 'config.field' }], agg: 'last', interval: 'view' },
       trend: { fields: [{ $: 'config.field' }], agg: 'view', interval: 'view', range: 'view' },
     },
+    samples: ['fixtures/sample.json'],
   };
   const files: Record<string, string> = {
     'template.json': JSON.stringify(source, null, 2) + '\n',
     'README.md': `# ${name}\n\nWhat the card shows, which fields it needs, and its settings.\n`,
     'icon.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" fill="#6A4CE0"/></svg>\n',
-    'fixtures/sample.json': JSON.stringify({ config: { field: 'value', label: name }, data: { now: { value: [42] }, trend: { value: [12, 18, 30, 25, 42] } } }, null, 2) + '\n',
+    'fixtures/sample.json': JSON.stringify({ title: 'Sample', config: { field: 'value', label: name }, data: { now: { value: [42] }, trend: { value: [12, 18, 30, 25, 42] } } }, null, 2) + '\n',
   };
   if (opts.kind === 'code') {
     files['src/render.ts'] = `import { card, chart, stack, stat, defineRender } from '@lorismetrics/template-sdk';

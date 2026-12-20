@@ -43,9 +43,9 @@ describe('preview --web server', () => {
     const b = JSON.parse(r.body);
     expect(b.format).toBe(1);
     expect(b.problem).toBeNull();
-    expect(b.doc.manifest).toMatchObject({ name: 'Served', kind: 'code', entry: 'dist/render.js' });
+    expect(b.doc.manifest).toMatchObject({ name: 'Served', kind: 'code', entry: 'dist/render.js', samples: ['fixtures/sample.json'] });
     expect(b.doc.code).toContain('export');
-    expect(b.fixtures.length).toBeGreaterThan(0);
+    expect(b.fixtures[0]).toMatchObject({ name: 'sample.json', fixture: { title: 'Sample' } });
     expect(s.url).toBe(`${APP}/dev/preview?src=${encodeURIComponent(`http://127.0.0.1:${s.port}/${s.token}/`)}`);
   });
 

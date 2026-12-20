@@ -10,6 +10,9 @@ export const LIMITS = {
   distFiles: 20,
   tags: 5,
   defaultRules: 10,
+  samples: 5, // sample files named in template.json
+  sampleFields: 64, // fields of one query in a sample
+  sampleSeries: 5000, // values in one field's series
 } as const;
 
 export type QuerySource = {
@@ -36,6 +39,8 @@ export type TemplateSource = {
   config: JsonObject;
   queries: Record<string, QuerySource>;
   alerts?: JsonObject[];
+  /** Sample data files (fixtures) the template page's Preview offers, the first by default. */
+  samples?: string[];
 };
 
 export class SourceError extends Error {
@@ -48,7 +53,7 @@ export class SourceError extends Error {
   }
 }
 
-const KEYS = new Set(['$schema', 'name', 'version', 'kind', 'description', 'tags', 'icon', 'readme', 'license', 'minAppVersion', 'publisher', 'dist', 'entry', 'config', 'queries', 'alerts']);
+const KEYS = new Set(['$schema', 'name', 'version', 'kind', 'description', 'tags', 'icon', 'readme', 'license', 'minAppVersion', 'publisher', 'dist', 'entry', 'config', 'queries', 'alerts', 'samples']);
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const TAG = /^[a-z0-9][a-z0-9-]{0,23}$/;
 const PUBLISHER = /^lmp_[a-z0-9]{10}$/;
@@ -111,6 +116,18 @@ export function checkSource(text: string): TemplateSource {
     s[key] = p;
   }
   if (s.icon && !/\.(svg|png)$/.test(s.icon)) throw new SourceError('/icon', 'the icon is an .svg or .png file');
+  if (s.samples !== undefined) {
+    if (!Array.isArray(s.samples)) throw new SourceError('/samples', 'a list of sample files');
+    if (s.samples.length > LIMITS.samples) throw new SourceError('/samples', `at most ${LIMITS.samples} samples`);
+    s.samples = s.samples.map((x, i) => {
+      const ptr = `/samples/${i}`;
+      const p = relPath(x, ptr);
+      if (!p.endsWith('.json')) throw new SourceError(ptr, 'a sample is a .json file');
+      if (p === dist || p.startsWith(dist + '/')) throw new SourceError(ptr, 'point outside the dist folder');
+      return p;
+    });
+    if (new Set(s.samples).size !== s.samples.length) throw new SourceError('/samples', 'each sample once');
+  }
   if (!s.config || typeof s.config !== 'object' || Array.isArray(s.config) || s.config.type !== 'object') {
     throw new SourceError('/config', 'a config schema of type object is required');
   }
@@ -161,4 +178,49 @@ export function checkRenderModule(code: string): void {
   if (new TextEncoder().encode(code).length > LIMITS.renderModule) throw new SourceError('/entry', `render.js is larger than ${LIMITS.renderModule} bytes`);
   if (IMPORT_RE.test(code)) throw new SourceError('/entry', 'render.js imports another module: bundle it into one file (lm-template build)');
   if (!code.includes('export default') && !code.includes('export {')) throw new SourceError('/entry', 'render.js has no default export');
+}
+
+const SAMPLE_KEYS = new Set(['title', 'config', 'data', 'step', 'asOf', 'alerts']);
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * Checks a sample file (a fixture named in `samples`) the way the server does: a JSON object with a
+ * `config` for the template's settings, and `data` for its queries only, each field a series of plain
+ * values. The server also checks the config against the settings' schema; this copy checks its keys.
+ */
+export function checkSample(text: string, source: TemplateSource, path = 'sample'): void {
+  if (new TextEncoder().encode(text).length > LIMITS.sourceFile) throw new SourceError('/', `${path} is larger than ${LIMITS.sourceFile} bytes`);
+  let v: unknown;
+  try {
+    v = JSON.parse(text);
+  } catch (e) {
+    throw new SourceError('/', `${path} is not JSON: ${(e as Error).message}`);
+  }
+  if (!isObject(v)) throw new SourceError('/', `${path} must be an object`);
+  for (const k of Object.keys(v)) if (!SAMPLE_KEYS.has(k)) throw new SourceError(`/${k}`, `unknown field "${k}" (a sample has ${[...SAMPLE_KEYS].join(', ')})`);
+  if (v.title !== undefined && (typeof v.title !== 'string' || !v.title.trim() || v.title.length > 40)) throw new SourceError('/title', 'a title of 1 to 40 characters');
+  if (!isObject(v.config)) throw new SourceError('/config', 'the settings the sample is drawn with are required');
+  const props = isObject(source.config.properties) ? source.config.properties : {};
+  for (const k of Object.keys(v.config)) if (!(k in props)) throw new SourceError(`/config/${k}`, 'unknown setting');
+  if (v.step !== undefined && (typeof v.step !== 'number' || !Number.isInteger(v.step) || v.step < 1 || v.step > 31 * 86400)) {
+    throw new SourceError('/step', 'seconds per bucket, a whole number from 1 to 2678400');
+  }
+  if (v.asOf !== undefined && (typeof v.asOf !== 'string' || Number.isNaN(Date.parse(v.asOf)))) throw new SourceError('/asOf', 'a date and time (RFC 3339)');
+  if (v.alerts !== undefined && !isObject(v.alerts)) throw new SourceError('/alerts', 'an object');
+  if (v.data === undefined) return;
+  if (!isObject(v.data)) throw new SourceError('/data', 'an object of queries');
+  for (const [q, fields] of Object.entries(v.data)) {
+    const ptr = `/data/${q}`;
+    if (!(q in source.queries)) throw new SourceError(ptr, `no query "${q}" in template.json`);
+    if (!isObject(fields)) throw new SourceError(ptr, 'an object of fields');
+    if (Object.keys(fields).length > LIMITS.sampleFields) throw new SourceError(ptr, `at most ${LIMITS.sampleFields} fields`);
+    for (const [f, series] of Object.entries(fields)) {
+      if (!Array.isArray(series)) throw new SourceError(`${ptr}/${f}`, 'a list of values, oldest first');
+      if (series.length > LIMITS.sampleSeries) throw new SourceError(`${ptr}/${f}`, `at most ${LIMITS.sampleSeries} values`);
+      series.forEach((x, i) => {
+        const ok = x === null || typeof x === 'boolean' || (typeof x === 'number' && Number.isFinite(x)) || (typeof x === 'string' && x.length <= 256);
+        if (!ok) throw new SourceError(`${ptr}/${f}/${i}`, 'a number, text of at most 256 characters, true, false or null');
+      });
+    }
+  }
 }

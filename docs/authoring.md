@@ -12,7 +12,7 @@ my-card/
 ├── icon.svg           ← read: .svg or .png
 ├── src/render.ts      not read: your source (code templates)
 ├── card.yaml          not read: your source (layout templates)
-├── fixtures/*.json    not read: sample data for test and preview
+├── fixtures/*.json    sample data for test and preview; ← read when named in "samples"
 └── dist/              ← read: the build output, committed
     └── render.js  or  card.json
 ```
@@ -32,6 +32,7 @@ many templates, each in its own folder.
 | `config` | a JSON Schema (`type: object`) of the settings a user fills in |
 | `queries` | the data the card needs, by name |
 | `alerts` | up to 10 default alert rules, created switched off |
+| `samples` | up to 5 fixtures (paths outside `dist/`) the template's page draws its Preview with, the first by default |
 
 ### Settings (`config`)
 
@@ -131,9 +132,35 @@ Plain data, created switched off on each new chart; the user turns on the ones t
   "step": 3600 }
 ```
 
+Every key: `config` (required: the settings, field settings naming the fields in `data`), `data` (per query
+in `template.json`, per field, a series of numbers, text, `true`, `false` or `null`, oldest first, at most
+5,000 values), `step` (seconds per bucket, default 3600), `asOf` (the moment drawn, default now), `alerts`,
+and `title` (up to 40 characters, for samples).
+
 `lm-template test` draws the card for each fixture with the app's engine and limits. `--check-dist` also
 fails when the committed `dist/` differs from a fresh build (use it in CI). `lm-template preview` prints the
 drawn card as an outline.
+
+### Samples on the template's page
+
+The template's page in the Gallery has a Preview: the card drawn before anyone picks a webhook. Name the
+fixtures it should offer in `template.json`:
+
+```json
+"samples": ["fixtures/healthy.json", "fixtures/burning.json"]
+```
+
+The Preview opens on the first and lists the others by their `title` (else their file name), before the
+user's own webhooks. Pick fixtures that show the card at its best: plausible values, the fields named the
+way users name theirs. Keep edge cases (an empty day, every check down) for `lm-template test`. Samples
+are published with the version (shown on its Files tab and read by reviewers), checked like
+`template.json`: up to 5, 64 KB each, counted in the version's 256 KB. The Preview draws a sample as of
+the moment it opens, whatever its `asOf`.
+
+Without `samples`, the Preview makes up data from the settings: a field setting's key, `title` and
+`description` name the field ("Battery (%)" draws levels from 0 to 100, "Up (1) or down (0)" draws 0s and
+1s, `errors` stays a small share of `requests`). That guess suits simple cards; a sample always looks
+right.
 
 ### In the browser
 

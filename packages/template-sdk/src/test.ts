@@ -17,6 +17,8 @@ export const SANDBOX = { ms: 50, memory: 16 * 1024 * 1024, stack: 512 * 1024, ou
  * `{ "day": { "errors": [3, 0, 12], "requests": [900, 1020, 1100] } }`.
  */
 export type Fixture = {
+  /** A short name for the template page's Preview menu (samples only). */
+  title?: string;
   config: JsonObject;
   data?: Record<string, Record<string, (number | string | boolean | null)[]>>;
   /** Seconds per bucket (default 3600) and the moment drawn (default now). */

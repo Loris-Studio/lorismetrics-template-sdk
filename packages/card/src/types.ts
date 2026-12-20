@@ -42,6 +42,8 @@ export type TemplateDoc = {
     entry?: string;
     minAppVersion?: string;
     tags?: string[];
+    /** Sample data files in the version's served files, for the template page's Preview (the first by default). */
+    samples?: string[];
   };
   config: JsonObject;
   queries: Record<string, QuerySpec>;

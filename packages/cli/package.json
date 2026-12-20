@@ -1,6 +1,6 @@
 {
   "name": "@lorismetrics/cli",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "lm-template: create, check, build, test and preview Loris Metrics templates.",
   "license": "MIT",
   "type": "module",
